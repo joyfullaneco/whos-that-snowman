@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Who's That Snowman? Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<style>
+:root{--red:#e02b38;--mint:#45b880;--gold:#ffc738;--ink:#33212b;--cream:#fff8e8;--purple:#8c54cc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Fredoka,system-ui,sans-serif}
+header{background:var(--red);color:#fff;text-align:center;padding:14px 10px 22px;position:relative}
+header:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:14px;background:radial-gradient(circle at 10px 14px,var(--cream) 9px,transparent 10px) 0 0/20px 14px repeat-x}
+h1{font-family:"Luckiest Guy",cursive;font-weight:400;margin:0;font-size:clamp(26px,6vw,40px);letter-spacing:1px;text-shadow:2px 3px 0 var(--ink)}
+header p{margin:4px 0 0;font-weight:600;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:14px;box-shadow:4px 5px 0 var(--ink)}
+#stagewrap{position:relative;touch-action:none;user-select:none}
+#stage{width:100%;aspect-ratio:1/1;display:block;border-radius:14px;background:repeating-conic-gradient(#f4eee4 0 25%,#fff 0 50%) 0 0/28px 28px;cursor:grab}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);border:3px dashed var(--red);border-radius:18px;padding:18px 20px;text-align:center;font-weight:700;font-size:18px;pointer-events:none;max-width:80%}
+label.lbl{display:block;font-weight:700;margin:12px 0 6px}
+.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--mint);color:#fff;margin-right:6px;font-size:14px}
+input[type=text],select{width:100%;font:600 17px Fredoka,sans-serif;padding:10px 12px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--red)}
+.btn{display:block;width:100%;font:700 18px Fredoka,sans-serif;padding:12px;margin-top:10px;border:3px solid var(--ink);border-radius:30px;background:var(--red);color:#fff;box-shadow:3px 4px 0 var(--ink);cursor:pointer}
+.btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.gold{background:var(--gold);color:var(--ink)}.btn.mint{background:var(--mint)}.btn.purple{background:var(--purple)}
+.btn:disabled{opacity:.45}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.small{font-size:13px;font-weight:500;opacity:.8;margin:6px 0 0}
+#board{grid-column:1/-1}
+#gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:10px}
+#gal figure{margin:0;background:#fff8e8;border:2px solid var(--ink);border-radius:14px;padding:6px;text-align:center;position:relative}
+#gal img{width:100%;display:block}
+#gal figcaption{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gal button{position:absolute;top:4px;right:4px;border:2px solid var(--ink);background:#fff;border-radius:50%;width:26px;height:26px;font-weight:700;cursor:pointer;line-height:1}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:10px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+footer{text-align:center;font-size:13px;padding:10px 10px 30px;opacity:.75}
+#printarea{display:none}
+@media print{
+ @page{size:auto;margin:0}
+ html,body{background:#fff}
+ header,main,footer{display:none!important}
+ #printarea{display:block}
+ #printarea img{display:block;height:94vh;width:auto;max-width:94vw;margin:3vh auto 0;object-fit:contain;break-after:page;page-break-after:always}
+ #printarea img:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<header><h1>WHO'S THAT SNOWMAN?</h1><p>Snowman Maker · photo behind, eyes peeking through</p></header>
+<main>
+ <section class="card">
+  <div id="stagewrap"><canvas id="stage" width="1000" height="1000"></canvas><div id="hint">Pick a number, then<br>add a photo ⬇</div></div>
+  <div class="row" style="margin-top:10px">
+   <div><label class="lbl" style="margin-top:0">Zoom</label><input type="range" id="zoom" min="20" max="400" value="100"></div>
+   <div><label class="lbl" style="margin-top:0">Turn</label><input type="range" id="rot" min="-30" max="30" value="0"></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="ghost" checked> Show whole photo while lining up the eyes</label>
+  <p class="small">Drag the photo with your finger or mouse. Two fingers to zoom on a phone.</p>
+ </section>
+ <section class="card">
+  <label class="lbl"><span class="step">1</span>Snowman number</label>
+  <select id="num"></select>
+  <label class="lbl"><span class="step">2</span>Add a front-facing photo</label>
+  <div class="btn gold filebtn">📷 Choose photo<input type="file" id="file" accept="image/*"></div>
+  <label class="lbl"><span class="step">3</span>Who is it? <span style="font-weight:500">(only on your answer key)</span></label>
+  <input type="text" id="name" maxlength="30" placeholder="e.g. Mrs. Lee">
+  <button class="btn" id="add" disabled>➕ Add to my board</button>
+  <button class="btn mint" id="dl" disabled>⬇ Download this snowman</button>
+  <button class="btn purple" id="p1" disabled>🖨 Print this snowman (big)</button>
+  <p class="small">Photos stay on this device. Nothing is uploaded.</p>
+ </section>
+ <section class="card" id="board">
+  <div class="row"><h2 style="margin:0;font-family:'Luckiest Guy';font-weight:400;font-size:26px;letter-spacing:1px">MY BOARD <span id="cnt" style="font-family:Fredoka;font-size:18px">(0)</span></h2></div>
+  <p class="small">Keep this page open until you print. Snowmen print 4 per page.</p>
+  <div id="gal"></div>
+  <div class="row"><button class="btn" id="pall" disabled>🖨 Print all snowmen</button><button class="btn gold" id="pkey" disabled>🔑 Print answer key</button></div>
+ </section>
+</main>
+<footer>Who's That Snowman? · JoyfulLaneCo · for personal &amp; classroom use</footer>
+<div id="printarea"></div>
+<script>
+const $=id=>document.getElementById(id);
+const INK='#33212b',WHITE='#ffffff',SNOW='#fbfbfc',RED='#e02b38',BERRY='#bd2161',PINK='#ff739e',CORAL='#ff854d',GOLD='#ffc738',MINT='#45b880',GREEN='#218c57',PURPLE='#8c54cc',CARROT='#ff871f',CHEEK='rgba(255,158,173,.85)',CREAM='#fff8e8';
+const HATS=['top','beanie','earmuff','flap','bow','top','beanie','cap'];
+const COLS=[[RED,WHITE],[MINT,WHITE],[PURPLE,GOLD],[BERRY,PINK],[GOLD,RED],[GREEN,RED],[CORAL,CREAM],[PINK,WHITE],[RED,GREEN],[PURPLE,PINK]];
+function style(n){const hat=HATS[(n*5)%HATS.length];const hc=COLS[(n*3)%COLS.length];let sc=COLS[(n*7+2)%COLS.length];if(sc===hc)sc=COLS[(n*7+5)%COLS.length];return[hat,hc,sc]}
+function ell(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2)}
+function circ(c,x,y,r){c.beginPath();c.arc(x,y,r,0,Math.PI*2)}
+function fs(c,fill,lw){c.fillStyle=fill;c.fill();c.strokeStyle=INK;c.lineWidth=lw;c.stroke()}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function star4(c,cx,cy,r,fill,lw){const k=r*.28;c.beginPath();c.moveTo(cx,cy-r);c.bezierCurveTo(cx+k*.3,cy-k,cx+k,cy-k*.3,cx+r,cy);c.bezierCurveTo(cx+k,cy+k*.3,cx+k*.3,cy+k,cx,cy+r);c.bezierCurveTo(cx-k*.3,cy+k,cx-k,cy+k*.3,cx-r,cy);c.bezierCurveTo(cx-k,cy-k*.3,cx-k*.3,cy-k,cx,cy-r);c.closePath();fs(c,fill,lw)}
+function eyeGeom(cx,cy,S){const r=S*.32,hy=cy+S*.04;return{pts:[[cx-r*.37,hy-r*.14],[cx+r*.37,hy-r*.14]],rx:r*.25,ry:r*.175}}
+function scarfPath(c,hx,hy,r){c.beginPath();c.moveTo(hx-r*.92,hy+r*.55);c.bezierCurveTo(hx-r*.5,hy+r*.9,hx+r*.5,hy+r*.9,hx+r*.92,hy+r*.55);c.lineTo(hx+r*.98,hy+r*.85);c.bezierCurveTo(hx+r*.5,hy+r*1.22,hx-r*.5,hy+r*1.22,hx-r*.98,hy+r*.85);c.closePath()}
+function snowman(c,cx,cy,S,n){
+ const [hat,hc,sc]=style(n);const lw=S*.012,r=S*.32,hx=cx,hy=cy+S*.04;
+ c.lineJoin='round';c.lineCap='round';
+ c.beginPath();c.moveTo(hx+r*.45,hy+r*.78);c.lineTo(hx+r*.78,hy+r*1.38);c.lineTo(hx+r*.45,hy+r*1.45);c.lineTo(hx+r*.2,hy+r*.9);c.closePath();fs(c,sc[0],lw);
+ circ(c,hx,hy,r);fs(c,SNOW,lw);
+ scarfPath(c,hx,hy,r);c.fillStyle=sc[0];c.fill();
+ c.save();scarfPath(c,hx,hy,r);c.clip();c.fillStyle=sc[1];
+ for(let k=-6;k<7;k++){const x=hx+k*r*.3;c.beginPath();c.moveTo(x,hy+r*.4);c.lineTo(x+r*.12,hy+r*.4);c.lineTo(x+r*.32,hy+r*1.3);c.lineTo(x+r*.2,hy+r*1.3);c.closePath();c.fill()}
+ c.restore();scarfPath(c,hx,hy,r);c.strokeStyle=INK;c.lineWidth=lw;c.stroke();
+ for(const s of[-1,1]){ell(c,hx+s*r*.58,hy+r*.3,r*.13,r*.085);c.fillStyle=CHEEK;c.fill()}
+ for(let k=-2;k<3;k++){const a=Math.PI/2+k*.22;circ(c,hx+Math.cos(a)*r*.5,hy+r*.1+Math.sin(a)*r*.38,r*.035);c.fillStyle=INK;c.fill()}
+ c.save();c.translate(0,r*.07);c.beginPath();c.moveTo(hx-r*.07,hy+r*.06);c.bezierCurveTo(hx+r*.2,hy+r*.1,hx+r*.4,hy+r*.2,hx+r*.5,hy+r*.26);c.bezierCurveTo(hx+r*.3,hy+r*.3,hx+r*.1,hy+r*.29,hx-r*.06,hy+r*.25);c.bezierCurveTo(hx-r*.12,hy+r*.2,hx-r*.12,hy+r*.1,hx-r*.07,hy+r*.06);fs(c,CARROT,lw*.85);c.restore();
+ const g=eyeGeom(cx,cy,S);
+ for(const[ex,ey]of g.pts){c.save();ell(c,ex,ey,g.rx,g.ry);c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.fill();c.restore();ell(c,ex,ey,g.rx,g.ry);c.strokeStyle=INK;c.lineWidth=lw*.8;c.stroke()}
+ drawHat(c,hx,hy,r,hat,hc,lw);
+ const bx=hx,by=hy+r*1.02,br=r*.25;circ(c,bx,by,br);fs(c,WHITE,lw);circ(c,bx,by,br*.8);c.strokeStyle=hc[0];c.lineWidth=lw*.9;c.stroke();
+ c.fillStyle=INK;c.textAlign='center';c.textBaseline='alphabetic';c.font='700 '+Math.round(br*(n<10?1.05:.9))+'px Fredoka';c.fillText(String(n),bx,by+br*.36);
+}
+function drawHat(c,hx,hy,r,hat,hc,lw){
+ const A=hc[0],B=hc[1],top=hy-r;
+ if(hat==='top'){rr(c,hx-r*.48,top-r*.62,r*.96,r*.78,r*.06);fs(c,A,lw);c.beginPath();c.rect(hx-r*.48,top-r*.02,r*.96,r*.16);fs(c,B,lw);ell(c,hx,top+r*.2,r*.82,r*.13);fs(c,A,lw);
+  for(const[dx,dy]of[[.28,.05],[.37,.1],[.32,-.03]]){circ(c,hx+r*dx,top+r*dy,r*.055);fs(c,A!==RED?RED:GOLD,lw*.6)}}
+ else if(hat==='beanie'){const p=()=>{c.beginPath();c.moveTo(hx-r*.82,top+r*.42);c.bezierCurveTo(hx-r*.85,top-r*.55,hx+r*.85,top-r*.55,hx+r*.82,top+r*.42);c.closePath()};
+  p();fs(c,A,lw);c.save();p();c.clip();c.fillStyle=B;for(let k=0;k<3;k++){c.fillRect(hx-r,top-r*.2+k*r*.2,2*r,r*.07)}c.restore();p();c.strokeStyle=INK;c.lineWidth=lw;c.stroke();
+  rr(c,hx-r*.9,top+r*.28,r*1.8,r*.28,r*.12);fs(c,B,lw);circ(c,hx,top-r*.43,r*.18);fs(c,B,lw)}
+ else if(hat==='earmuff'){c.beginPath();c.arc(hx,hy,r*1.02,Math.PI*1.08,Math.PI*1.92);c.strokeStyle=INK;c.lineWidth=r*.14;c.stroke();c.beginPath();c.arc(hx,hy,r*1.02,Math.PI*1.08,Math.PI*1.92);c.strokeStyle=A;c.lineWidth=r*.09;c.stroke();
+  for(const s of[-1,1]){circ(c,hx+s*r*.98,hy-r*.18,r*.24);fs(c,B,lw);circ(c,hx+s*r*.98,hy-r*.18,r*.13);c.globalAlpha=.6;c.fillStyle=A;c.fill();c.globalAlpha=1}}
+ else if(hat==='flap'){c.beginPath();c.moveTo(hx-r*.9,top+r*.55);c.bezierCurveTo(hx-r*.9,top-r*.45,hx+r*.9,top-r*.45,hx+r*.9,top+r*.55);c.lineTo(hx+r*.78,top+r);c.lineTo(hx+r*.62,top+r*.55);c.lineTo(hx-r*.62,top+r*.55);c.lineTo(hx-r*.78,top+r);c.closePath();fs(c,A,lw);
+  for(let k=-2;k<3;k++)star4(c,hx+k*r*.3,top+r*.05+Math.abs(k)*r*.06,r*.07,B,lw*.5);
+  c.beginPath();c.moveTo(hx,top-r*.2);c.lineTo(hx,top-r*.5);c.strokeStyle=INK;c.lineWidth=lw;c.stroke();circ(c,hx,top-r*.52,r*.1);fs(c,B,lw)}
+ else if(hat==='bow'){c.beginPath();c.arc(hx,hy,r*.98,Math.PI*1.15,Math.PI*1.85);c.strokeStyle=INK;c.lineWidth=r*.17;c.stroke();c.beginPath();c.arc(hx,hy,r*.98,Math.PI*1.15,Math.PI*1.85);c.strokeStyle=A;c.lineWidth=r*.11;c.stroke();
+  const bx=hx+r*.45,by=top+r*.14;for(const s of[-1,1]){c.beginPath();c.moveTo(bx,by);c.bezierCurveTo(bx+s*r*.3,by-r*.32,bx+s*r*.42,by-r*.05,bx+s*r*.4,by+r*.05);c.bezierCurveTo(bx+s*r*.38,by+r*.2,bx+s*r*.2,by+r*.15,bx,by);fs(c,B,lw)}circ(c,bx,by,r*.08);fs(c,A,lw)}
+ else if(hat==='cap'){c.beginPath();c.moveTo(hx-r*.75,top+r*.38);c.bezierCurveTo(hx-r*.75,top-r*.4,hx+r*.75,top-r*.4,hx+r*.75,top+r*.38);c.closePath();fs(c,A,lw);
+  c.beginPath();c.moveTo(hx+r*.3,top+r*.38);c.bezierCurveTo(hx+r*.8,top+r*.3,hx+r*1.15,top+r*.38,hx+r*1.2,top+r*.5);c.lineTo(hx+r*.4,top+r*.5);c.closePath();fs(c,B,lw);
+  circ(c,hx,top-r*.17,r*.07);fs(c,B,lw);star4(c,hx-r*.3,top+r*.1,r*.12,B,lw*.5)}
+}
+// ---------- state ----------
+const st=$('stage'),cx=st.getContext('2d'),S=1000,BOX=960;
+let img=null,px=500,py=500,sc=1,rot=0,num=1,dragging=false;
+const sel=$('num');for(let i=1;i<=60;i++){const o=document.createElement('option');o.value=i;o.textContent='Snowman #'+i;sel.appendChild(o)}
+const board=[];
+function nextFree(){for(let i=1;i<=60;i++)if(!board.some(b=>b.n===i))return i;return 1}
+function compose(size,ghost){ // returns canvas with finished snowman (transparent bg)
+ const k=size/S,c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
+ if(img){const e=eyeGeom(S/2*k,S/2*k,BOX*k);g.save();g.beginPath();for(const[ex,ey]of e.pts)g.ellipse(ex,ey,e.rx*1.04,e.ry*1.06,0,0,Math.PI*2);g.clip();drawPhoto(g,k);g.restore()}
+ const sm=document.createElement('canvas');sm.width=sm.height=size;snowman(sm.getContext('2d'),size/2,size/2,BOX*k,num);g.drawImage(sm,0,0);
+ if(ghost&&img){g.save();g.globalAlpha=.38;drawPhoto(g,k);g.restore()}
+ return c}
+function drawPhoto(g,k){g.save();g.translate(px*k,py*k);g.rotate(rot*Math.PI/180);const w=img.width*sc*k,h=img.height*sc*k;g.drawImage(img,-w/2,-h/2,w,h);g.restore()}
+function render(){cx.clearRect(0,0,S,S);cx.drawImage(compose(S,img&&$('ghost').checked&&dragging||img&&$('ghost').checked&&ghostHold),0,0);
+ $('hint').style.display=img?'none':'block';['add','dl','p1'].forEach(i=>$(i).disabled=!img)}
+let ghostHold=false,ghostT=null;
+function pokeGhost(){ghostHold=true;clearTimeout(ghostT);ghostT=setTimeout(()=>{ghostHold=false;render()},900)}
+sel.onchange=()=>{num=+sel.value;render()};
+$('ghost').onchange=()=>{pokeGhost();render()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{img=im;
+ const e=eyeGeom(500,500,BOX);const eyeSpan=(e.pts[1][0]-e.pts[0][0]);sc=(eyeSpan*2.9)/im.width;px=500;py=e.pts[0][1]+im.height*sc*.08;
+ $('zoom').value=100;base=sc;$('rot').value=0;rot=0;pokeGhost();render()};im.src=u;e.target.value=''};
+let base=1;
+$('zoom').oninput=()=>{sc=base*$('zoom').value/100;pokeGhost();render()};
+$('rot').oninput=()=>{rot=+$('rot').value;pokeGhost();render()};
+// pointer drag + pinch
+const pts=new Map();let last=null,pinch0=null;
+function toCanvas(e){const r=st.getBoundingClientRect();return[(e.clientX-r.left)*S/r.width,(e.clientY-r.top)*S/r.height]}
+st.addEventListener('pointerdown',e=>{if(!img)return;st.setPointerCapture(e.pointerId);pts.set(e.pointerId,toCanvas(e));dragging=true;if(pts.size===2){const[a,b]=[...pts.values()];pinch0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),sc}}render()});
+st.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=toCanvas(e),q=pts.get(e.pointerId);
+ if(pts.size===1){px+=p[0]-q[0];py+=p[1]-q[1]}pts.set(e.pointerId,p);
+ if(pts.size===2&&pinch0){const[a,b]=[...pts.values()];sc=pinch0.sc*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0.d;$('zoom').value=Math.round(sc/base*100)}
+ render()});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch0=null;if(!pts.size){dragging=false;pokeGhost();render()}};
+st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+st.addEventListener('wheel',e=>{if(!img)return;e.preventDefault();sc*=e.deltaY<0?1.06:1/1.06;$('zoom').value=Math.round(sc/base*100);pokeGhost();render()},{passive:false});
+// ---------- actions ----------
+function fname(){return 'Snowman '+String(num).padStart(2,'0')+'.png'}
+$('dl').onclick=()=>{const c=compose(1600,false);c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)},'image/png')};
+$('add').onclick=()=>{const c=compose(900,false);const i=board.findIndex(b=>b.n===num);const item={n:num,name:$('name').value.trim(),url:c.toDataURL('image/png')};
+ if(i>=0)board[i]=item;else board.push(item);board.sort((a,b)=>a.n-b.n);drawGal();
+ img=null;$('name').value='';num=nextFree();sel.value=num;render();$('board').scrollIntoView({behavior:'smooth',block:'start'})};
+function drawGal(){const g=$('gal');g.innerHTML='';board.forEach((b,i)=>{const f=document.createElement('figure');f.innerHTML='<img alt=""><figcaption></figcaption><button title="Remove">×</button>';f.querySelector('img').src=b.url;f.querySelector('figcaption').textContent='#'+b.n+(b.name?' · '+b.name:'');f.querySelector('button').onclick=()=>{board.splice(i,1);drawGal()};g.appendChild(f)});
+ $('cnt').textContent='('+board.length+')';$('pall').disabled=$('pkey').disabled=!board.length}
+// ---------- printing ----------
+const PW=1700,PH=2200;
+function pageCanvas(){const c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,PW,PH);return[c,g]}
+function loadImg(u){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=u})}
+async function printPages(urls){const pa=$('printarea');pa.innerHTML='';
+ await Promise.all(urls.map(u=>new Promise(r=>{const i=new Image();i.onload=r;i.src=u;pa.appendChild(i)})));setTimeout(()=>window.print(),200)}
+$('p1').onclick=async()=>{const[c,g]=pageCanvas();g.drawImage(compose(1600,false),50,250,1600,1600);g.fillStyle='#8a7a84';g.font='500 28px Fredoka';g.textAlign='center';g.fillText("Who's That Snowman? · cut around the snowman",PW/2,PH-80);await printPages([c.toDataURL('image/png')])};
+$('pall').onclick=async()=>{const urls=[];for(let p=0;p<board.length;p+=4){const[c,g]=pageCanvas();const part=board.slice(p,p+4);
+ for(let j=0;j<part.length;j++){const im=await loadImg(part[j].url);const x=(j%2)*PW/2,y=60+Math.floor(j/2)*(PH-120)/2;const sz=Math.min(PW/2,(PH-120)/2)*.98;g.drawImage(im,x+(PW/2-sz)/2,y+((PH-120)/2-sz)/2,sz,sz)}
+ g.fillStyle='#8a7a84';g.font='500 26px Fredoka';g.textAlign='center';g.fillText("Who's That Snowman? · cut around each snowman",PW/2,PH-30);urls.push(c.toDataURL('image/png'))}
+ await printPages(urls)};
+$('pkey').onclick=async()=>{const urls=[];const per=20;for(let p=0;p<board.length;p+=per*2){const[c,g]=pageCanvas();g.fillStyle=PURPLE;g.fillRect(0,0,PW,230);
+ g.fillStyle='#fff';g.textAlign='center';g.font='96px "Luckiest Guy"';g.fillText('ANSWER KEY',PW/2,140);g.font='600 40px Fredoka';g.fillText("Who's That Snowman? · teacher only",PW/2,200);
+ const part=board.slice(p,p+per*2);part.forEach((b,j)=>{const col=Math.floor(j/per),row=j%per;const x=120+col*780,y=330+row*88;
+  g.fillStyle=[RED,MINT,PURPLE,GOLD,CORAL][b.n%5];g.beginPath();g.arc(x+30,y-16,32,0,7);g.fill();g.fillStyle='#fff';g.font='700 34px Fredoka';g.fillText(b.n,x+30,y-4);
+  g.textAlign='left';g.fillStyle=INK;g.font='600 40px Fredoka';g.fillText(b.name||'________________',x+84,y);g.textAlign='center'});urls.push(c.toDataURL('image/png'))}
+ await printPages(urls)};
+document.fonts&&document.fonts.load('700 40px Fredoka').then(()=>document.fonts.load('40px "Luckiest Guy"')).then(render);
+render();
+</script>
+</body>
+</html>
