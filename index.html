@@ -154,7 +154,7 @@ function pokeGhost(){ghostHold=true;clearTimeout(ghostT);ghostT=setTimeout(()=>{
 sel.onchange=()=>{num=+sel.value;render()};
 $('ghost').onchange=()=>{pokeGhost();render()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{img=im;
- const e=eyeGeom(500,500,BOX);const eyeSpan=(e.pts[1][0]-e.pts[0][0]);sc=(eyeSpan*2.9)/im.width;px=500;py=e.pts[0][1]+im.height*sc*.08;
+ const e=eyeGeom(500,500,BOX);const eyeSpan=(e.pts[1][0]-e.pts[0][0]);sc=(eyeSpan*4)/im.width;px=500;py=e.pts[0][1]+im.height*sc*.06;
  $('zoom').value=100;base=sc;$('rot').value=0;rot=0;pokeGhost();render()};im.src=u;e.target.value=''};
 let base=1;
 $('zoom').oninput=()=>{sc=base*$('zoom').value/100;pokeGhost();render()};
